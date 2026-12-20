@@ -18,25 +18,25 @@ from .views import (
 router = DefaultRouter()
 
 router.register(
-    r'v1/posts',
+    r'posts',
     PostViewSet,
     basename='posts'
 )
 
 router.register(
-    r'v1/groups',
+    r'groups',
     GroupViewSet,
     basename='groups'
 )
 
 router.register(
-    r'v1/follow',
+    r'follow',
     FollowViewSet,
     basename='follow'
 )
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('v1/', include(router.urls)),
 
     # Комментарии
     path(

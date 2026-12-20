@@ -3,10 +3,8 @@
 from django.shortcuts import get_object_or_404
 
 from rest_framework import viewsets
-from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import (
     IsAuthenticatedOrReadOnly,
-    BasePermission,
     IsAuthenticated,
 )
 from rest_framework.filters import SearchFilter
@@ -22,34 +20,8 @@ from .serializers import (
     GroupSerializer,
     FollowSerializer,
 )
-
-
-class IsAuthorOrReadOnly(BasePermission):
-    """Разрешает изменять объект только его автору."""
-
-    def has_object_permission(self, request, view, obj):
-        """Проверяет права пользователя на объект."""
-        if request.method in ('GET', 'HEAD', 'OPTIONS'):
-            return True
-        return obj.author == request.user
-
-
-class PostPagination(LimitOffsetPagination):
-    """Включает пагинацию публикаций при передаче limit или offset."""
-
-    default_limit = 10
-
-    def paginate_queryset(self, queryset, request, view=None):
-        """Возвращает страницу только при наличии параметров пагинации."""
-        if not any(
-            param in request.query_params
-            for param in ('limit', 'offset')
-        ):
-            return None
-
-        return super().paginate_queryset(
-            queryset, request, view
-        )
+from .permissions import IsAuthorOrReadOnly
+from .paginator import PostPagination
 
 
 class PostViewSet(viewsets.ModelViewSet):
@@ -77,19 +49,23 @@ class CommentViewSet(viewsets.ModelViewSet):
         IsAuthorOrReadOnly,
     )
 
+    def get_post(self):
+        """Возвращает публикацию по идентификатору из URL."""
+        return get_object_or_404(
+            Post,
+            pk=self.kwargs.get('post_id')
+        )
+
     def get_queryset(self):
         """Возвращает комментарии выбранной публикации."""
-        post_id = self.kwargs.get('post_id')
-        get_object_or_404(Post, pk=post_id)
-        return Comment.objects.filter(post_id=post_id)
+        post = self.get_post()
+        return Comment.objects.filter(post=post)
 
     def perform_create(self, serializer):
         """Создаёт комментарий от имени текущего пользователя."""
-        post_id = self.kwargs.get('post_id')
-        post = get_object_or_404(Post, pk=post_id)
         serializer.save(
             author=self.request.user,
-            post=post
+            post=self.get_post()
         )
 
 
