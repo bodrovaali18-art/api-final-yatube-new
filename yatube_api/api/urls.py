@@ -18,19 +18,19 @@ from .views import (
 router = DefaultRouter()
 
 router.register(
-    r'posts',
+    'posts',
     PostViewSet,
     basename='posts'
 )
 
 router.register(
-    r'groups',
+    'groups',
     GroupViewSet,
     basename='groups'
 )
 
 router.register(
-    r'follow',
+    'follow',
     FollowViewSet,
     basename='follow'
 )
